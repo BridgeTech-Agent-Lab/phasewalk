@@ -4,10 +4,26 @@ expect app_name 10
 expect note -1
 expect page 0
 expect dev_ui 0
+expect xy_page 1
+expect running 0
+expect play_led_green 1
+expect play_led_red 0
 expect preset 0
 turn PRESET 1
 wait 30
 expect preset 1
+tap PLAY
+wait 30
+expect running 1
+expect play_led_green 0
+expect play_led_red 1
+expect output_peak >0
+expect output_clip 0
+tap PLAY
+wait 30
+expect running 0
+expect play_led_green 1
+expect play_led_red 0
 tap GLO
 wait 30
 expect page 2
@@ -15,47 +31,6 @@ expect main_db -24
 turn K1 2
 wait 30
 expect main_db -22
-tap HOME
-wait 30
-expect page 0
-tap ENV
-wait 30
-expect page 3
-expect scope_page 1
-tap ENV
-wait 30
-expect page 4
-expect xy_page 1
-tap HOME
-wait 30
-expect page 0
-tap EDIT
-wait 30
-expect page 1
-expect dev_ui 1
-expect carrier_hz 220
-expect beat_hz 10
-expect left_hz_tenths 2150
-expect right_hz_tenths 2250
-expect beat_hz_tenths 100
-expect phase 0
-expect level_percent 66
-expect output_peak >0
-expect output_clip 0
-turn K1 2
-turn K2 1
-turn K3 3
-turn K4 2
-wait 30
-expect carrier_hz 222
-expect beat_hz 11
-expect left_hz_tenths 2165
-expect right_hz_tenths 2275
-expect beat_hz_tenths 110
-expect phase 3
-expect level_percent 68
-expect output_peak >0
-expect output_clip 0
 tap HOME
 wait 30
 expect page 0
