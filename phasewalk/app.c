@@ -282,10 +282,9 @@ void app_frame(void)
 
 void app_input_only(void)
 {
-    fm_touch_poll();
-    (void)fm_touch_keys();
-    phasewalk_handle_buttons();
-    phasewalk_handle_encoders();
+    /* Foundation routes product gestures once from app_frame(). Processing
+     * them again during the between-frame callback can consume HOME releases
+     * before the UI frame observes them. */
 }
 
 void app_say(const char *a, const char *b)
