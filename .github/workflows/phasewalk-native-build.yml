@@ -284,8 +284,8 @@ jobs:
           candidate = Path(os.environ["CANDIDATE_DIR"])
           package = candidate / os.environ["CANDIDATE_PACKAGE"]
           manifest = json.loads(
-              Path(os.environ["PRODUCT_DIR"]) / "build" / "firmware.json"
-          .read_text())
+              (Path(os.environ["PRODUCT_DIR"]) / "build" / "firmware.json")
+              .read_text())
           package_hash = hashlib.sha256(package.read_bytes()).hexdigest()
           raw = package.read_bytes()
           package_identity = "".join(
