@@ -18,6 +18,8 @@
 enum {
     PHASEWALK_PAGE_DEV = 1u,
     PHASEWALK_PAGE_FAMILY_DEV = 1u,
+    PHASEWALK_PAGE_GLO = 2u,
+    PHASEWALK_PAGE_FAMILY_GLO = 2u,
     PHASEWALK_PRESET_COUNT = 4u,
     PHASEWALK_PLAY_HOLD_FRAMES = 90u,
     PHASEWALK_CARRIER_MIN_TENTHS = 800,
@@ -35,6 +37,8 @@ enum {
 
 static const FmPageDescriptor phasewalk_pages[] = {
     {PHASEWALK_PAGE_DEV, PHASEWALK_PAGE_FAMILY_DEV, B_EDIT, B_HOME,
+     FM_PAGE_SHORT, 0u},
+    {PHASEWALK_PAGE_GLO, PHASEWALK_PAGE_FAMILY_GLO, B_GLO, B_HOME,
      FM_PAGE_SHORT, 0u}
 };
 
@@ -122,16 +126,40 @@ static void phasewalk_refresh_audio_parameters(void)
 
 static void phasewalk_draw_public(void)
 {
+    char value[16];
+
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_rect(8, 8, 224, 224, C_DIM);
     cv_rect(10, 10, 220, 220, C_BLACK);
     cv_text(18, 24, &FONT_B, "PHASEWALK", C_HI);
     cv_text(18, 54, &FONT_XS, "BINAURAL TONE INSTRUMENT", C_GRAY);
-    cv_text(18, 92, &FONT_XS, "PRESET", C_GRAY);
-    cv_text(18, 112, &FONT_B, phasewalk_presets[phasewalk_preset], C_HI);
-    cv_text(18, 152, &FONT_XS, "HEADPHONES / USB STEREO", C_WHITE);
-    cv_text(18, 176, &FONT_XS, "EDIT: DEV CALIBRATION", C_GRAY);
-    cv_text(18, 208, &FONT_XS, "AUDIO ENGINE: BINAURAL SINE", C_DIM);
+    cv_text(18, 78, &FONT_XS, "PRESET", C_GRAY);
+    cv_text(18, 96, &FONT_B, phasewalk_presets[phasewalk_preset], C_HI);
+    cv_text(18, 128, &FONT_XS, "CARRIER", C_GRAY);
+    phasewalk_int_text(phasewalk_display_hz(phasewalk_carrier_tenths), value);
+    cv_text(18, 146, &FONT_B, value, C_HI);
+    cv_text(54, 146, &FONT_XS, "HZ", C_WHITE);
+    cv_text(96, 128, &FONT_XS, "BEAT", C_GRAY);
+    phasewalk_int_text(phasewalk_display_hz(phasewalk_beat_tenths), value);
+    cv_text(96, 146, &FONT_B, value, C_HI);
+    cv_text(126, 146, &FONT_XS, "HZ", C_WHITE);
+    cv_text(160, 128, &FONT_XS, "LEVEL", C_GRAY);
+    phasewalk_int_text(phasewalk_level_percent, value);
+    cv_text(160, 146, &FONT_B, value, C_HI);
+    cv_text(190, 146, &FONT_XS, "%", C_WHITE);
+    cv_text(18, 168, &FONT_XS, "LEFT", C_GRAY);
+    phasewalk_int_text(
+        phasewalk_display_hz(phasewalk_carrier_tenths
+                             - phasewalk_beat_tenths / 2), value);
+    cv_text(18, 186, &FONT_B, value, C_HI);
+    cv_text(54, 186, &FONT_XS, "HZ", C_WHITE);
+    cv_text(100, 168, &FONT_XS, "RIGHT", C_GRAY);
+    phasewalk_int_text(
+        phasewalk_display_hz(phasewalk_carrier_tenths
+                             + phasewalk_beat_tenths / 2), value);
+    cv_text(100, 186, &FONT_B, value, C_HI);
+    cv_text(136, 186, &FONT_XS, "HZ", C_WHITE);
+    cv_text(18, 214, &FONT_XS, "K1 CARRIER  K2 BEAT  K3 LEVEL", C_GRAY);
     cv_blit(0, 0);
 }
 
@@ -143,7 +171,7 @@ static void phasewalk_draw_dev(void)
     cv_rect(8, 8, 224, 224, C_DIM);
     cv_rect(10, 10, 220, 220, C_BLACK);
     cv_text(18, 24, &FONT_B, "PHASEWALK DEV", C_HI);
-    cv_text(18, 48, &FONT_XS, "CALIBRATION STUB", C_GRAY);
+    cv_text(18, 48, &FONT_XS, "DEV CALIBRATION", C_GRAY);
     cv_text(18, 82, &FONT_XS, "CARRIER", C_GRAY);
     phasewalk_int_text(phasewalk_display_hz(phasewalk_carrier_tenths), value);
     cv_text(18, 100, &FONT_B, value, C_HI);
@@ -165,6 +193,32 @@ static void phasewalk_draw_dev(void)
     cv_blit(0, 0);
 }
 
+static void phasewalk_draw_glo(void)
+{
+    char main_db[16], master[16];
+
+    phasewalk_int_text(phasewalk_main_output.db, main_db);
+    phasewalk_int_text((int32_t)(plat_master() * 100u / 4096u), master);
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_rect(8, 8, 224, 224, C_DIM);
+    cv_rect(10, 10, 220, 220, C_BLACK);
+    cv_text(18, 24, &FONT_B, "MAIN OUTPUT", C_HI);
+    cv_text(188, 24, &FONT_XS, "1/1", C_GRAY);
+    cv_text(18, 62, &FONT_XS, "MAIN dB", C_GRAY);
+    cv_text(18, 80, &FONT_B, main_db, C_HI);
+    cv_text(58, 80, &FONT_XS, "dB", C_WHITE);
+    cv_text(118, 62, &FONT_XS, "MASTER", C_GRAY);
+    cv_text(118, 80, &FONT_B, master, C_HI);
+    cv_text(18, 122, &FONT_XS, "RANGE", C_GRAY);
+    cv_text(18, 140, &FONT_B, "-24..0", C_HI);
+    cv_text(118, 122, &FONT_XS, "SAFE START", C_GRAY);
+    cv_text(118, 140, &FONT_B, "-24 dB", C_HI);
+    cv_text(18, 184, &FONT_XS, "K1 MAIN OUTPUT TRIM", C_GRAY);
+    cv_text(18, 208, &FONT_XS, "LOWER BEFORE PLAYING", C_GRAY);
+    cv_text(18, 226, &FONT_XS, "HOME EXIT", C_WHITE);
+    cv_blit(0, 0);
+}
+
 static void phasewalk_draw(void)
 {
     uint32_t signature = 2166136261u;
@@ -180,10 +234,17 @@ static void phasewalk_draw(void)
                                          (uint32_t)phasewalk_phase);
     signature = fm_display_signature_mix(signature,
                                          (uint32_t)phasewalk_level_percent);
+    signature = fm_display_signature_mix(signature,
+                                         (uint32_t)(phasewalk_main_output.db -
+                                                    FM_MAIN_OUTPUT_DB_MIN));
+    signature = fm_display_signature_mix(signature,
+                                         phasewalk_main_output.gain_q12);
     if (!fm_display_should_redraw(&phasewalk_display, signature))
         return;
     if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_DEV)
         phasewalk_draw_dev();
+    else if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_GLO)
+        phasewalk_draw_glo();
     else
         phasewalk_draw_public();
 }
@@ -222,6 +283,9 @@ static void phasewalk_handle_buttons(void)
     if ((events.short_press | events.long_press) & (1u << B_EDIT))
         fm_page_controller_select(&phasewalk_pages_state, phasewalk_pages,
                                   page_count, B_EDIT);
+    else if ((events.short_press | events.long_press) & (1u << B_GLO))
+        fm_page_controller_select(&phasewalk_pages_state, phasewalk_pages,
+                                  page_count, B_GLO);
 }
 
 static void phasewalk_handle_encoders(void)
@@ -253,6 +317,11 @@ static void phasewalk_handle_encoders(void)
                     PHASEWALK_LEVEL_MIN_PERCENT,
                     PHASEWALK_LEVEL_MAX_PERCENT);
             phasewalk_refresh_audio_parameters();
+        } else if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_GLO) {
+            if (role == EN_K1) {
+                int32_t next = (int32_t)phasewalk_main_output.db + delta;
+                fm_main_output_set_db(&phasewalk_main_output, next);
+            }
         } else if (role == EN_PRESET) {
             int32_t next = (int32_t)phasewalk_preset + delta;
             while (next < 0)
@@ -260,6 +329,25 @@ static void phasewalk_handle_encoders(void)
             while (next >= PHASEWALK_PRESET_COUNT)
                 next -= PHASEWALK_PRESET_COUNT;
             phasewalk_preset = (uint8_t)next;
+        }
+        else if (phasewalk_pages_state.active_id == FM_PAGE_NONE) {
+            if (role == EN_K1)
+                phasewalk_carrier_tenths = phasewalk_clamp(
+                    phasewalk_carrier_tenths + delta * 10,
+                    PHASEWALK_CARRIER_MIN_TENTHS,
+                    PHASEWALK_CARRIER_MAX_TENTHS);
+            else if (role == EN_K2)
+                phasewalk_beat_tenths = phasewalk_clamp(
+                    phasewalk_beat_tenths + delta * 10,
+                    PHASEWALK_BEAT_MIN_TENTHS,
+                    PHASEWALK_BEAT_MAX_TENTHS);
+            else if (role == EN_K3)
+                phasewalk_level_percent = phasewalk_clamp(
+                    phasewalk_level_percent + delta,
+                    PHASEWALK_LEVEL_MIN_PERCENT,
+                    PHASEWALK_LEVEL_MAX_PERCENT);
+            if (role == EN_K1 || role == EN_K2 || role == EN_K3)
+                phasewalk_refresh_audio_parameters();
         }
     }
 }
@@ -394,6 +482,10 @@ int app_expect(const char *what, int *got)
         *got = phasewalk_output_peak;
     else if (same_text(what, "output_clip"))
         *got = phasewalk_output_clip;
+    else if (same_text(what, "main_db"))
+        *got = phasewalk_main_output.db;
+    else if (same_text(what, "main_gain_q12"))
+        *got = phasewalk_main_output.gain_q12;
     else if (same_text(what, "led_buttons"))
         *got = (int)phasewalk_leds.bright_buttons;
     else
