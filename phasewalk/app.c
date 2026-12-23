@@ -258,6 +258,7 @@ void app_ui_init(void)
 
 void app_splash(void)
 {
+#ifndef PLAT_HOST
     if (plat_buttons() & (1u << B_EDIT)) {
         fm1_delay_ms(1600u);
         if (plat_buttons() & (1u << B_EDIT))
@@ -265,7 +266,6 @@ void app_splash(void)
                 &phasewalk_pages_state, phasewalk_pages,
                 sizeof phasewalk_pages / sizeof phasewalk_pages[0], B_EDIT);
     }
-#ifndef PLAT_HOST
     fm1_delay_ms(3000u);
 #endif
 }
