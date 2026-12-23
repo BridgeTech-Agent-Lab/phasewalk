@@ -35,4 +35,22 @@ tap HOME
 wait 30
 expect page 0
 expect dev_ui 0
+
+# DEV page 2 exposes MAIN trim on K3 so audio evidence can be collected
+# without leaving the diagnostic interface.
+press EDIT
+reboot
+wait 30
+expect dev_ui 1
+expect dev_page 1
+expect main_db -24
+tap SEL
+wait 30
+expect dev_page 2
+turn K3 2
+wait 30
+expect main_db -22
+tap HOME
+wait 30
+expect dev_ui 0
 wavstop

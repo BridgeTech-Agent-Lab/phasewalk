@@ -174,6 +174,9 @@ static void phasewalk_draw_dev(void)
         cv_text(18, 116, &FONT_XS, "K1 CARRIER", C_GRAY);
         cv_text(118, 116, &FONT_XS, "K2 BEAT", C_GRAY);
     } else {
+        char main_db[16];
+
+        phasewalk_int_text(phasewalk_main_output.db, main_db);
         cv_text(18, 52, &FONT_XS, "PHASE", C_GRAY);
         phasewalk_int_text(phasewalk_phase, value);
         cv_text(18, 70, &FONT_B, value, C_HI);
@@ -183,6 +186,9 @@ static void phasewalk_draw_dev(void)
         cv_text(154, 70, &FONT_XS, "%", C_WHITE);
         cv_text(18, 116, &FONT_XS, "K1 PHASE", C_GRAY);
         cv_text(118, 116, &FONT_XS, "K2 LEVEL", C_GRAY);
+        cv_text(118, 146, &FONT_XS, "K3 MAIN dB", C_GRAY);
+        cv_text(118, 164, &FONT_B, main_db, C_HI);
+        cv_text(154, 164, &FONT_XS, "dB", C_WHITE);
     }
     cv_text(18, 204, &FONT_XS, "SEL NEXT DEV PAGE", C_GRAY);
     cv_text(18, 222, &FONT_XS, "HOME EXIT", C_WHITE);
@@ -400,6 +406,9 @@ static void phasewalk_handle_encoders(void)
                     phasewalk_level_percent + delta,
                     PHASEWALK_LEVEL_MIN_PERCENT,
                     PHASEWALK_LEVEL_MAX_PERCENT);
+            } else if (role == EN_K3) {
+                int32_t next = (int32_t)phasewalk_main_output.db + delta;
+                fm_main_output_set_db(&phasewalk_main_output, next);
             }
             phasewalk_refresh_audio_parameters();
         } else if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_GLO) {
