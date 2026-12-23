@@ -256,6 +256,11 @@ void app_ui_init(void)
     lcd_fill(0, 0, FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
 }
 
+void app_redraw(void)
+{
+    fm_display_invalidate(&phasewalk_display);
+}
+
 void app_splash(void)
 {
 #ifndef PLAT_HOST
