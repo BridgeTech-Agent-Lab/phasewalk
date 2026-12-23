@@ -6,9 +6,10 @@ Relax, Energize, Meditate, and Deep Journey. Detailed carrier, beat, phase,
 and level controls will remain available in DEV mode for calibration and
 sound-design work.
 
-Phasewalk is currently a silent Foundation-compliant product stub. The audio
-engine and public presets will be added only after this scaffold passes its
-native build and hardware smoke checks.
+Phasewalk now has its first audio slice: two independent fixed-point sine
+oscillators derived from a shared carrier and beat setting. The public preset
+names and final visualizer remain under development; detailed controls are
+currently available through DEV mode.
 
 ## Important listening boundary
 
@@ -36,11 +37,10 @@ platform revision recorded in `THIRD_PARTY_NOTICES.md`.
 
 The next milestones are:
 
-1. Complete the silent public/DEV UI stub.
-2. Add the fixed-point dual-tone binaural engine.
-3. Add preset definitions and repeatable host tests.
-4. Validate stereo output with headphones and USB recording.
-5. Add the visualizer and prepare a release only after hardware validation.
+1. Add preset definitions and repeatable host tests.
+2. Validate stereo output with headphones and USB recording.
+3. Add the scope and XY visualizer.
+4. Prepare a release only after hardware and audio validation.
 
 ## Licensing and attribution
 

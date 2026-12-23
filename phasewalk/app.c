@@ -1,14 +1,16 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* Phasewalk's first product slice is deliberately UI-only. It establishes the
- * public preset and DEV calibration contracts before binaural DSP is added. */
+/* Phasewalk's first audio slice is deliberately small: two fixed-point sine
+ * oscillators with a shared carrier/beat model and no effects or LFOs. */
 #include "app.h"
 
 #include "version.h"
+#include "framework/binaural.h"
 #include "framework/display.h"
 #include "framework/encoder.h"
 #include "framework/gesture.h"
 #include "framework/instrument.c"
 #include "framework/led.h"
+#include "framework/output.h"
 #include "framework/page.h"
 #include "framework/touch.h"
 
@@ -17,14 +19,17 @@ enum {
     PHASEWALK_PAGE_FAMILY_DEV = 1u,
     PHASEWALK_PRESET_COUNT = 4u,
     PHASEWALK_PLAY_HOLD_FRAMES = 90u,
-    PHASEWALK_CARRIER_MIN = 40,
-    PHASEWALK_CARRIER_MAX = 1000,
-    PHASEWALK_BEAT_MIN = 1,
-    PHASEWALK_BEAT_MAX = 40,
+    PHASEWALK_CARRIER_MIN_TENTHS = 800,
+    PHASEWALK_CARRIER_MAX_TENTHS = 10000,
+    PHASEWALK_CARRIER_DEFAULT_TENTHS = 2200,
+    PHASEWALK_BEAT_MIN_TENTHS = 5,
+    PHASEWALK_BEAT_MAX_TENTHS = 400,
+    PHASEWALK_BEAT_DEFAULT_TENTHS = 100,
     PHASEWALK_PHASE_MIN = 0,
     PHASEWALK_PHASE_MAX = 127,
-    PHASEWALK_LEVEL_MIN = -48,
-    PHASEWALK_LEVEL_MAX = 0
+    PHASEWALK_LEVEL_MIN_PERCENT = 0,
+    PHASEWALK_LEVEL_MAX_PERCENT = 100,
+    PHASEWALK_LEVEL_DEFAULT_PERCENT = 66
 };
 
 static const FmPageDescriptor phasewalk_pages[] = {
@@ -42,10 +47,18 @@ static FmEncoderAcceleration phasewalk_encoder_acceleration[NE];
 static FmDisplayState phasewalk_display;
 static FmLedFrame phasewalk_leds;
 static uint8_t phasewalk_preset;
-static int32_t phasewalk_carrier_hz;
-static int32_t phasewalk_beat_hz;
+static int32_t phasewalk_carrier_tenths;
+static int32_t phasewalk_beat_tenths;
 static int32_t phasewalk_phase;
-static int32_t phasewalk_level_db;
+static int32_t phasewalk_level_percent;
+static uint32_t phasewalk_left_phase;
+static uint32_t phasewalk_right_phase;
+static uint32_t phasewalk_left_increment;
+static uint32_t phasewalk_right_increment;
+static int32_t phasewalk_level_q15;
+static int32_t phasewalk_output_peak;
+static uint8_t phasewalk_output_clip;
+static FmMainOutput phasewalk_main_output;
 
 static int same_text(const char *a, const char *b)
 {
@@ -89,6 +102,23 @@ static int32_t phasewalk_clamp(int32_t value, int32_t minimum,
     return value < minimum ? minimum : value > maximum ? maximum : value;
 }
 
+static int32_t phasewalk_display_hz(int32_t tenths)
+{
+    return (tenths + 5) / 10;
+}
+
+static void phasewalk_refresh_audio_parameters(void)
+{
+    int32_t half_beat = phasewalk_beat_tenths / 2;
+    uint32_t left_tenths = (uint32_t)(phasewalk_carrier_tenths - half_beat);
+    uint32_t right_tenths = (uint32_t)(phasewalk_carrier_tenths + half_beat);
+
+    phasewalk_left_increment = fm_binaural_phase_increment(left_tenths);
+    phasewalk_right_increment = fm_binaural_phase_increment(right_tenths);
+    phasewalk_level_q15 =
+        (phasewalk_level_percent * 32767 + 50) / 100;
+}
+
 static void phasewalk_draw_public(void)
 {
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
@@ -100,7 +130,7 @@ static void phasewalk_draw_public(void)
     cv_text(18, 112, &FONT_B, phasewalk_presets[phasewalk_preset], C_HI);
     cv_text(18, 152, &FONT_XS, "HEADPHONES / USB STEREO", C_WHITE);
     cv_text(18, 176, &FONT_XS, "EDIT: DEV CALIBRATION", C_GRAY);
-    cv_text(18, 208, &FONT_XS, "AUDIO ENGINE: SILENT STUB", C_DIM);
+    cv_text(18, 208, &FONT_XS, "AUDIO ENGINE: BINAURAL SINE", C_DIM);
     cv_blit(0, 0);
 }
 
@@ -114,20 +144,20 @@ static void phasewalk_draw_dev(void)
     cv_text(18, 24, &FONT_B, "PHASEWALK DEV", C_HI);
     cv_text(18, 48, &FONT_XS, "CALIBRATION STUB", C_GRAY);
     cv_text(18, 82, &FONT_XS, "CARRIER", C_GRAY);
-    phasewalk_int_text(phasewalk_carrier_hz, value);
+    phasewalk_int_text(phasewalk_display_hz(phasewalk_carrier_tenths), value);
     cv_text(18, 100, &FONT_B, value, C_HI);
     cv_text(62, 100, &FONT_XS, "HZ", C_WHITE);
     cv_text(118, 82, &FONT_XS, "BEAT", C_GRAY);
-    phasewalk_int_text(phasewalk_beat_hz, value);
+    phasewalk_int_text(phasewalk_display_hz(phasewalk_beat_tenths), value);
     cv_text(118, 100, &FONT_B, value, C_HI);
     cv_text(148, 100, &FONT_XS, "HZ", C_WHITE);
     cv_text(18, 136, &FONT_XS, "PHASE", C_GRAY);
     phasewalk_int_text(phasewalk_phase, value);
     cv_text(18, 154, &FONT_B, value, C_HI);
     cv_text(118, 136, &FONT_XS, "LEVEL", C_GRAY);
-    phasewalk_int_text(phasewalk_level_db, value);
+    phasewalk_int_text(phasewalk_level_percent, value);
     cv_text(118, 154, &FONT_B, value, C_HI);
-    cv_text(154, 154, &FONT_XS, "DB", C_WHITE);
+    cv_text(154, 154, &FONT_XS, "%", C_WHITE);
     cv_text(18, 186, &FONT_XS, "K1 CARRIER  K2 BEAT", C_GRAY);
     cv_text(18, 204, &FONT_XS, "K3 PHASE    K4 LEVEL", C_GRAY);
     cv_text(18, 222, &FONT_XS, "HOME EXIT", C_WHITE);
@@ -142,13 +172,13 @@ static void phasewalk_draw(void)
                                          phasewalk_pages_state.active_id);
     signature = fm_display_signature_mix(signature, phasewalk_preset);
     signature = fm_display_signature_mix(signature,
-                                         (uint32_t)phasewalk_carrier_hz);
+                                         (uint32_t)phasewalk_carrier_tenths);
     signature = fm_display_signature_mix(signature,
-                                         (uint32_t)phasewalk_beat_hz);
+                                         (uint32_t)phasewalk_beat_tenths);
     signature = fm_display_signature_mix(signature,
                                          (uint32_t)phasewalk_phase);
     signature = fm_display_signature_mix(signature,
-                                         (uint32_t)phasewalk_level_db);
+                                         (uint32_t)phasewalk_level_percent);
     if (!fm_display_should_redraw(&phasewalk_display, signature))
         return;
     if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_DEV)
@@ -203,21 +233,25 @@ static void phasewalk_handle_encoders(void)
             continue;
         if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_DEV) {
             if (role == EN_K1)
-                phasewalk_carrier_hz = phasewalk_clamp(
-                    phasewalk_carrier_hz + delta, PHASEWALK_CARRIER_MIN,
-                    PHASEWALK_CARRIER_MAX);
+                phasewalk_carrier_tenths = phasewalk_clamp(
+                    phasewalk_carrier_tenths + delta * 10,
+                    PHASEWALK_CARRIER_MIN_TENTHS,
+                    PHASEWALK_CARRIER_MAX_TENTHS);
             else if (role == EN_K2)
-                phasewalk_beat_hz = phasewalk_clamp(
-                    phasewalk_beat_hz + delta, PHASEWALK_BEAT_MIN,
-                    PHASEWALK_BEAT_MAX);
+                phasewalk_beat_tenths = phasewalk_clamp(
+                    phasewalk_beat_tenths + delta * 10,
+                    PHASEWALK_BEAT_MIN_TENTHS,
+                    PHASEWALK_BEAT_MAX_TENTHS);
             else if (role == EN_K3)
                 phasewalk_phase = phasewalk_clamp(
                     phasewalk_phase + delta, PHASEWALK_PHASE_MIN,
                     PHASEWALK_PHASE_MAX);
             else if (role == EN_K4)
-                phasewalk_level_db = phasewalk_clamp(
-                    phasewalk_level_db + delta, PHASEWALK_LEVEL_MIN,
-                    PHASEWALK_LEVEL_MAX);
+                phasewalk_level_percent = phasewalk_clamp(
+                    phasewalk_level_percent + delta,
+                    PHASEWALK_LEVEL_MIN_PERCENT,
+                    PHASEWALK_LEVEL_MAX_PERCENT);
+            phasewalk_refresh_audio_parameters();
         } else if (role == EN_PRESET) {
             int32_t next = (int32_t)phasewalk_preset + delta;
             while (next < 0)
@@ -233,18 +267,47 @@ void app_init(void)
 {
     fm_page_controller_init(&phasewalk_pages_state);
     phasewalk_preset = 0u;
-    phasewalk_carrier_hz = 440;
-    phasewalk_beat_hz = 6;
+    phasewalk_carrier_tenths = PHASEWALK_CARRIER_DEFAULT_TENTHS;
+    phasewalk_beat_tenths = PHASEWALK_BEAT_DEFAULT_TENTHS;
     phasewalk_phase = 0;
-    phasewalk_level_db = -24;
+    phasewalk_level_percent = PHASEWALK_LEVEL_DEFAULT_PERCENT;
+    phasewalk_left_phase = 0u;
+    phasewalk_right_phase = 0u;
+    phasewalk_output_peak = 0;
+    phasewalk_output_clip = 0u;
+    fm_main_output_init(&phasewalk_main_output);
+    phasewalk_refresh_audio_parameters();
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
-    (void)master_q12;
+    uint32_t master = master_q12 > 4096u ? 4096u : master_q12;
+
     for (uint32_t index = 0; index < n; ++index) {
-        lr[2u * index] = 0;
-        lr[2u * index + 1u] = 0;
+        int32_t left = fm_binaural_sine(phasewalk_left_phase);
+        int32_t right = fm_binaural_sine(phasewalk_right_phase);
+        int32_t left_abs;
+        int32_t right_abs;
+
+        left = (left * phasewalk_level_q15) >> 15;
+        right = (right * phasewalk_level_q15) >> 15;
+        left = fm_main_output_apply(&phasewalk_main_output, left);
+        right = fm_main_output_apply(&phasewalk_main_output, right);
+        left = (left * (int32_t)master + 2048) >> 12;
+        right = (right * (int32_t)master + 2048) >> 12;
+        if (left > 32767 || left < -32768 || right > 32767
+            || right < -32768)
+            phasewalk_output_clip = 1u;
+        left_abs = left < 0 ? -left : left;
+        right_abs = right < 0 ? -right : right;
+        if (left_abs > phasewalk_output_peak)
+            phasewalk_output_peak = left_abs;
+        if (right_abs > phasewalk_output_peak)
+            phasewalk_output_peak = right_abs;
+        lr[2u * index] = left;
+        lr[2u * index + 1u] = right;
+        phasewalk_left_phase += phasewalk_left_increment;
+        phasewalk_right_phase += phasewalk_right_increment;
     }
 }
 
@@ -313,13 +376,23 @@ int app_expect(const char *what, int *got)
     else if (same_text(what, "preset"))
         *got = phasewalk_preset;
     else if (same_text(what, "carrier_hz"))
-        *got = phasewalk_carrier_hz;
+        *got = phasewalk_display_hz(phasewalk_carrier_tenths);
     else if (same_text(what, "beat_hz"))
-        *got = phasewalk_beat_hz;
+        *got = phasewalk_display_hz(phasewalk_beat_tenths);
+    else if (same_text(what, "left_hz_tenths"))
+        *got = phasewalk_carrier_tenths - phasewalk_beat_tenths / 2;
+    else if (same_text(what, "right_hz_tenths"))
+        *got = phasewalk_carrier_tenths + phasewalk_beat_tenths / 2;
+    else if (same_text(what, "beat_hz_tenths"))
+        *got = phasewalk_beat_tenths;
     else if (same_text(what, "phase"))
         *got = phasewalk_phase;
-    else if (same_text(what, "level_db"))
-        *got = phasewalk_level_db;
+    else if (same_text(what, "level_percent"))
+        *got = phasewalk_level_percent;
+    else if (same_text(what, "output_peak"))
+        *got = phasewalk_output_peak;
+    else if (same_text(what, "output_clip"))
+        *got = phasewalk_output_clip;
     else if (same_text(what, "led_buttons"))
         *got = (int)phasewalk_leds.bright_buttons;
     else

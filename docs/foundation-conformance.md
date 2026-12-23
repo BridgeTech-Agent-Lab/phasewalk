@@ -9,15 +9,14 @@ Phasewalk was generated from the Foundation native-product starter.
 
 ## Adopted Foundation services
 
-The silent stub adopts the shared touch lifecycle, encoder/input contracts,
-display and render helpers, LED composition, Credits conventions, page
-controller, mirror contract, target arithmetic checker, and resource-budget
-checker. The shared framework tests run in native CI before the product is
-overlaid into the pinned `fm1-base` build.
+The current product adopts the shared touch lifecycle, encoder/input
+contracts, display and render helpers, LED composition, Credits conventions,
+page controller, mirror contract, target arithmetic checker, resource-budget
+checker, and MAIN output trim. The shared framework tests run in native CI
+before the product is overlaid into the pinned `fm1-base` build.
 
-For audio-producing products, explicitly record whether `framework/output.h`
-is adopted. If adopted, apply MAIN attenuation after voice/FX processing and
-before writing the stereo `lr` buffer; preserve the −24 dB safe boot default.
+Phasewalk applies MAIN attenuation after its two oscillator lanes and before
+writing the stereo `lr` buffer; it preserves the −24 dB safe boot default.
 
 Development and candidate builds inherit Foundation's screen-mirror contract:
 the generated `fm1.toml` must contain `mirror = true`, and the product must
@@ -25,12 +24,13 @@ remain compatible with exact PNG capture through `tools/fm1_mirror.py`.
 
 ## Intentionally omitted Foundation services
 
-The stub does not yet use audio, MIDI, note tracking, LFO, FX, persistence, or
-the MAIN output trim. These services remain in the copied framework snapshot;
-their omission is temporary product scope, not permission to delete them.
+Phasewalk does not yet use MIDI, note tracking, LFO, FX, or persistence.
+These services remain in the copied framework snapshot; their omission is
+product scope, not permission to delete them.
 
 ## Product-owned extensions
 
-The planned product-owned extensions are the fixed-point binaural oscillator,
-preset definitions, DEV calibration controls, and the final visualizer. None
-are present in the silent bootstrap milestone.
+The product-owned extensions are the fixed-point binaural oscillator, preset
+definitions, DEV calibration controls, and the final visualizer. The
+oscillator and DEV controls are present; preset behavior and visualization
+remain future work.

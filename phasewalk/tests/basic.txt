@@ -12,19 +12,29 @@ tap EDIT
 wait 30
 expect page 1
 expect dev_ui 1
-expect carrier_hz 440
-expect beat_hz 6
+expect carrier_hz 220
+expect beat_hz 10
+expect left_hz_tenths 2150
+expect right_hz_tenths 2250
+expect beat_hz_tenths 100
 expect phase 0
-expect level_db -24
+expect level_percent 66
+expect output_peak >0
+expect output_clip 0
 turn K1 2
 turn K2 1
 turn K3 3
 turn K4 2
 wait 30
-expect carrier_hz 442
-expect beat_hz 7
+expect carrier_hz 222
+expect beat_hz 11
+expect left_hz_tenths 2165
+expect right_hz_tenths 2275
+expect beat_hz_tenths 110
 expect phase 3
-expect level_db -22
+expect level_percent 68
+expect output_peak >0
+expect output_clip 0
 tap HOME
 wait 30
 expect page 0
