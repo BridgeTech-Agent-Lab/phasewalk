@@ -1,3 +1,5 @@
+wav phasewalk-native.wav
 wait 200
 expect app_name 10
 expect note -1
+wavstop
