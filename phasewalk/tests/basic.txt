@@ -44,6 +44,14 @@ wait 30
 expect dev_ui 1
 expect dev_page 1
 expect main_db -24
+turn K2 -20
+wait 30
+expect beat_hz_tenths 0
+expect left_hz_tenths 2200
+expect right_hz_tenths 2200
+turn K2 10
+wait 30
+expect beat_hz_tenths 100
 tap SEL
 wait 30
 expect dev_page 2

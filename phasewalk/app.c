@@ -29,7 +29,7 @@ enum {
     PHASEWALK_CARRIER_MIN_TENTHS = 800,
     PHASEWALK_CARRIER_MAX_TENTHS = 10000,
     PHASEWALK_CARRIER_DEFAULT_TENTHS = 2200,
-    PHASEWALK_BEAT_MIN_TENTHS = 5,
+    PHASEWALK_BEAT_MIN_TENTHS = 0,
     PHASEWALK_BEAT_MAX_TENTHS = 400,
     PHASEWALK_BEAT_DEFAULT_TENTHS = 100,
     PHASEWALK_PHASE_MIN = 0,
@@ -132,6 +132,18 @@ static int32_t phasewalk_display_hz(int32_t tenths)
     return (tenths + 5) / 10;
 }
 
+static void phasewalk_tenths_text(int32_t tenths, char *text)
+{
+    uint32_t length;
+
+    phasewalk_int_text(tenths / 10, text);
+    for (length = 0u; text[length]; ++length)
+        ;
+    text[length++] = '.';
+    text[length++] = (char)('0' + tenths % 10);
+    text[length] = 0;
+}
+
 static void phasewalk_refresh_audio_parameters(void)
 {
     int32_t half_beat = phasewalk_beat_tenths / 2;
@@ -168,9 +180,9 @@ static void phasewalk_draw_dev(void)
         cv_text(18, 70, &FONT_B, value, C_HI);
         cv_text(62, 70, &FONT_XS, "HZ", C_WHITE);
         cv_text(118, 52, &FONT_XS, "BEAT", C_GRAY);
-        phasewalk_int_text(phasewalk_display_hz(phasewalk_beat_tenths), value);
+        phasewalk_tenths_text(phasewalk_beat_tenths, value);
         cv_text(118, 70, &FONT_B, value, C_HI);
-        cv_text(148, 70, &FONT_XS, "HZ", C_WHITE);
+        cv_text(160, 70, &FONT_XS, "HZ", C_WHITE);
         cv_text(18, 116, &FONT_XS, "K1 CARRIER", C_GRAY);
         cv_text(118, 116, &FONT_XS, "K2 BEAT", C_GRAY);
     } else {
