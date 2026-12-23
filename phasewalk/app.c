@@ -8,6 +8,7 @@
 #include "framework/display.h"
 #include "framework/encoder.h"
 #include "framework/gesture.h"
+#include "framework/binaural.c"
 #include "framework/instrument.c"
 #include "framework/led.h"
 #include "framework/output.h"
