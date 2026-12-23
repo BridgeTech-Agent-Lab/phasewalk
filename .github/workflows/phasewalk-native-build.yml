@@ -213,6 +213,13 @@ jobs:
                   rf'(?m)^{re.escape(key)}\s*=.*$', replacement, text, count=1)
               if count != 1:
                   raise SystemExit(f"metadata update failed for {key}")
+          title = f'title = "{os.environ["PRODUCT_DISPLAY_NAME"]}"'
+          if re.search(r'(?m)^title\s*=', text):
+              text, count = re.subn(r'(?m)^title\s*=.*$', title, text, count=1)
+              if count != 1:
+                  raise SystemExit("metadata update failed for title")
+          else:
+              text += "\n" + title + "\n"
           if re.search(r'(?m)^mirror\s*=', text):
               text, count = re.subn(r'(?m)^mirror\s*=.*$',
                                     'mirror = true', text, count=1)
