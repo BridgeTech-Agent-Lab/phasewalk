@@ -2,4 +2,31 @@ wav phasewalk-native.wav
 wait 200
 expect app_name 10
 expect note -1
+expect page 0
+expect dev_ui 0
+expect preset 0
+turn PRESET 1
+wait 30
+expect preset 1
+tap EDIT
+wait 30
+expect page 1
+expect dev_ui 1
+expect carrier_hz 440
+expect beat_hz 6
+expect phase 0
+expect level_db -24
+turn K1 2
+turn K2 1
+turn K3 3
+turn K4 2
+wait 30
+expect carrier_hz 442
+expect beat_hz 7
+expect phase 3
+expect level_db -22
+tap HOME
+wait 30
+expect page 0
+expect dev_ui 0
 wavstop
