@@ -1,0 +1,9 @@
+{
+  "what": "A headphone-first binaural tone instrument for exploring independent stereo carrier and beat presets on the M-VAVE FM-1.",
+  "displayname": "Phasewalk",
+  "author": "Haze Anderson",
+  "kinds": ["other"],
+  "color": "#45B8C8",
+  "sounds": "none",
+  "verify": "hub-00000000"
+}

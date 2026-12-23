@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "flash": {
+    "minimum_free_bytes": 16384
+  },
+  "ram": {
+    "capacity_bytes": 98304,
+    "minimum_free_bytes": 8192
+  },
+  "pool": {
+    "capacity_bytes": 344064,
+    "minimum_free_bytes": 8192
+  },
+  "ramtext": {
+    "capacity_bytes": 32768,
+    "minimum_free_bytes": 4096
+  },
+  "callback": {
+    "source": "phasewalk/app.c",
+    "symbol": "app_render",
+    "max_loop_count": 1,
+    "forbidden_tokens": [
+      "cv_",
+      "plat_store_",
+      "plat_lights",
+      "malloc",
+      "free",
+      "fm1_delay_ms"
+    ],
+    "sample_rate_hz": 48000,
+    "max_frames": 256,
+    "budget_percent": 75
+  }
+}

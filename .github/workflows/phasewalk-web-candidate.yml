@@ -1,0 +1,197 @@
+name: phasewalk-web-candidate
+
+on:
+  release:
+    types:
+      - published
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Phasewalk release tag whose firmware package should be deployed"
+        required: true
+        default: phasewalk-v1.0.0
+      template_ref:
+        description: "Branch or ref containing the website templates"
+        required: true
+        default: main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.release_tag }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    name: Package Phasewalk browser installer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      RELEASE_TAG: ${{ github.event.release.tag_name || inputs.release_tag }}
+      PRODUCT_SLUG: phasewalk
+      PRODUCT_DISPLAY_NAME: Phasewalk
+      PRODUCT_ID_PREFIX: FM-1_8315
+
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.template_ref }}
+          persist-credentials: false
+
+      - name: Download and verify release firmware
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$RELEASE_TAG" in
+            ${PRODUCT_SLUG}-v*) ;;
+            *) echo "unexpected release tag: $RELEASE_TAG" >&2; exit 1 ;;
+          esac
+          mkdir -p site/downloads
+          release_version="${RELEASE_TAG#${PRODUCT_SLUG}-v}"
+          test -n "$release_version"
+          release_package="${PRODUCT_SLUG}-${release_version}.fwsc"
+          release_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}"
+          if ! curl --fail --location --retry 3 \
+            "$release_url/$release_package" \
+            --output "$RUNNER_TEMP/$release_package"; then
+            release_package="${PRODUCT_SLUG}-usb.fwsc"
+            curl --fail --location --retry 3 \
+              "$release_url/$release_package" \
+              --output "$RUNNER_TEMP/$release_package"
+          fi
+          cp "$RUNNER_TEMP/$release_package" "site/downloads/${PRODUCT_SLUG}-usb.fwsc"
+          printf '%s\n' "$release_package" > "$RUNNER_TEMP/release-package-name"
+          curl --fail --location --retry 3 \
+            "$release_url/SHA256SUMS" \
+            --output "$RUNNER_TEMP/release-SHA256SUMS"
+          release_package="$(cat "$RUNNER_TEMP/release-package-name")"
+          expected_hash="$(awk -v package="$release_package" '$NF == package { print $1; exit }' "$RUNNER_TEMP/release-SHA256SUMS")"
+          test -n "$expected_hash"
+          actual_hash="$(sha256sum "site/downloads/${PRODUCT_SLUG}-usb.fwsc" | awk '{print $1}')"
+          test "$actual_hash" = "$expected_hash"
+          printf '%s  downloads/%s-usb.fwsc\n' "$actual_hash" "$PRODUCT_SLUG" > site/SHA256SUMS
+
+      - name: Assemble website payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site/web/vendor/fm1-base
+          python3 - <<'PY'
+          import hashlib
+          import os
+          import re
+          from pathlib import Path
+
+          tag = os.environ["RELEASE_TAG"]
+          slug = os.environ["PRODUCT_SLUG"]
+          version = tag.removeprefix(f"{slug}-v")
+          if not version or version == tag:
+              raise SystemExit(f"unexpected release tag: {tag}")
+          package = Path("site/downloads") / f"{slug}-usb.fwsc"
+          package_bytes = package.stat().st_size
+          package_sha256 = hashlib.sha256(package.read_bytes()).hexdigest()
+
+          install = Path("install.html").read_text()
+          install = install.replace("${version}", version)
+          if "${version}" in install:
+              raise SystemExit("unresolved ${version} placeholder in install.html")
+          Path("site/install.html").write_text(install)
+
+          clean_version = version.split("-", 1)[0]
+          parts = (clean_version.split(".") + ["0", "0"])[:3]
+          if not all(part.isdigit() for part in parts):
+              raise SystemExit(f"release version is not numeric: {version}")
+          identity = os.environ["PRODUCT_ID_PREFIX"] + "".join(
+              f"{int(part):02d}" for part in parts)
+          installer = (Path("web") / f"{slug}-installer.js").read_text()
+          installer = installer.replace("${version}", version)
+          installer, bytes_count = installer.replace(
+              "const EXPECTED_PACKAGE_BYTES = null;",
+              f"const EXPECTED_PACKAGE_BYTES = {package_bytes};",
+              1), installer.count("const EXPECTED_PACKAGE_BYTES = null;")
+          installer, hash_count = installer.replace(
+              "const EXPECTED_PACKAGE_SHA256 = null;",
+              f'const EXPECTED_PACKAGE_SHA256 = "{package_sha256}";',
+              1), installer.count("const EXPECTED_PACKAGE_SHA256 = null;")
+          installer, count = re.subn(
+              r'const EXPECTED_PRODUCT = "[^\"]+";',
+              f'const EXPECTED_PRODUCT = "{identity}";',
+              installer,
+          )
+          if count != 1 or bytes_count != 1 or hash_count != 1 or "${package_identity}" in installer:
+              raise SystemExit("could not render installer identity")
+          if "${version}" in installer:
+              raise SystemExit("unresolved installer placeholder")
+          Path("site/web").mkdir(parents=True, exist_ok=True)
+          Path(f"site/web/{slug}-installer.js").write_text(installer)
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write(f"PACKAGE_IDENTITY={identity}\n")
+
+          for name in ("fm1ota.js", "fm1pkg.js", "fm1ports.js", "NOTICE.md"):
+              source = Path("web/vendor/fm1-base") / name
+              destination = Path("site/web/vendor/fm1-base") / name
+              if not source.is_file():
+                  raise SystemExit(f"missing vendored installer module: {source}")
+              destination.write_bytes(source.read_bytes())
+
+          Path("site/README.md").write_text(
+              f"# {os.environ['PRODUCT_DISPLAY_NAME']} web installer payload\n\n"
+              f"Release: {tag}\n\n"
+              f"Deploy this directory at the website's `/{slug}/` path.\n"
+              f"The package belongs at `/{slug}/downloads/{slug}-usb.fwsc`.\n"
+          )
+          PY
+
+      - name: Validate website payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s site/install.html
+          test -s "site/web/${PRODUCT_SLUG}-installer.js"
+          test -s "site/downloads/${PRODUCT_SLUG}-usb.fwsc"
+          test -s site/SHA256SUMS
+          for file in fm1ota.js fm1pkg.js fm1ports.js; do
+            test -s "site/web/vendor/fm1-base/$file"
+            node --check "site/web/vendor/fm1-base/$file"
+          done
+          node --check "site/web/${PRODUCT_SLUG}-installer.js"
+          grep -Fq "data-package-url=\"./downloads/${PRODUCT_SLUG}-usb.fwsc\"" site/install.html
+          grep -Fq "const PACKAGE_URL = \"./downloads/${PRODUCT_SLUG}-usb.fwsc\";" \
+            "site/web/${PRODUCT_SLUG}-installer.js"
+          grep -Fq "const EXPECTED_PRODUCT = \"$PACKAGE_IDENTITY\";" \
+            "site/web/${PRODUCT_SLUG}-installer.js"
+          grep -Fq "${PRODUCT_DISPLAY_NAME} v${RELEASE_TAG#${PRODUCT_SLUG}-v}" site/install.html
+          grep -Fq "const RELEASE_VERSION = \"${RELEASE_TAG#${PRODUCT_SLUG}-v}\";" \
+            "site/web/${PRODUCT_SLUG}-installer.js"
+          ! grep -Fq '${version}' site/install.html
+          ! grep -Fq '${version}' "site/web/${PRODUCT_SLUG}-installer.js"
+          (cd site && sha256sum -c SHA256SUMS)
+
+      - name: Create stable website release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_version="${RELEASE_TAG#${PRODUCT_SLUG}-}"
+          tar -czf "${PRODUCT_SLUG}-web-${release_version}.tar.gz" -C site .
+          test -s "${PRODUCT_SLUG}-web-${release_version}.tar.gz"
+
+      - name: Attach website archive to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          release_version="${RELEASE_TAG#${PRODUCT_SLUG}-}"
+          gh release upload "$RELEASE_TAG" \
+            "${PRODUCT_SLUG}-web-${release_version}.tar.gz" \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Upload deployable website candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: phasewalk-web-${{ github.run_number }}-candidate
+          path: site
+          if-no-files-found: error
+          retention-days: 30
