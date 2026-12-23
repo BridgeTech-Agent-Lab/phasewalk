@@ -16,8 +16,9 @@ available through DEV mode for small variations around each preset.
 Binaural separation requires independent Left/Right listening. The FM-1's
 built-in speaker is mono, so it cannot demonstrate the binaural effect. Use
 standard TRS headphones or record the stereo output over USB. Start with the
-FM-1 volume low; Phasewalk will use Foundation's conservative `-24 dB` MAIN
-output default when audio is enabled.
+FM-1 physical volume low; Phasewalk's MAIN output trim defaults to `0 dB` so
+the instrument remains useful at normal listening levels without requiring
+extreme amplification of recordings.
 
 Phasewalk is an independent audio experiment and does not make medical,
 therapeutic, or guaranteed brainwave-entrainment claims.

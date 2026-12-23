@@ -235,6 +235,8 @@ static void phasewalk_draw_dev(void)
         cv_text(118, 164, &FONT_B, main_db, C_HI);
         cv_text(154, 164, &FONT_XS, "dB", C_WHITE);
     }
+    cv_text(18, 184, &FONT_XS, "DEV ID", C_GRAY);
+    cv_text(58, 184, &FONT_XS, PRODUCT_BUILD_ID, C_WHITE);
     cv_text(18, 204, &FONT_XS, "SEL NEXT DEV PAGE", C_GRAY);
     cv_text(18, 222, &FONT_XS, "HOME EXIT", C_WHITE);
     cv_blit(0, 0);
@@ -271,17 +273,20 @@ static void phasewalk_draw_credits(void)
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_rect(8, 8, 224, 224, C_DIM);
     cv_rect(10, 10, 220, 220, C_BLACK);
-    cv_text(18, 24, &FONT_B, "CREDITS", C_HI);
-    cv_text(18, 54, &FONT_B, phasewalk_credits.product_name, C_WHITE);
-    cv_text(18, 82, &FONT_XS, phasewalk_credits.version_label, C_GRAY);
-    cv_text(18, 108, &FONT_XS, phasewalk_credits.package_identity, C_GRAY);
-    cv_text(18, 140, &FONT_XS, "BY", C_GRAY);
-    cv_text(44, 140, &FONT_XS, phasewalk_credits.author, C_WHITE);
-    cv_text(18, 164, &FONT_XS, "BUILT ON", C_GRAY);
-    cv_text(74, 164, &FONT_XS, phasewalk_credits.platform, C_WHITE);
-    cv_text(18, 188, &FONT_XS, "LICENSE", C_GRAY);
-    cv_text(74, 188, &FONT_XS, phasewalk_credits.license, C_WHITE);
-    cv_text(18, 222, &FONT_XS, "HOME EXIT", C_WHITE);
+    cv_text(16, 17, &FONT_B, "PHASEWALK", C_HI);
+    cv_text(168, 19, &FONT_T, PRODUCT_VERSION_LABEL, C_WHITE);
+    cv_text(16, 39, &FONT_XS, phasewalk_credits.package_identity, C_GRAY);
+    cv_text(16, 49, &FONT_XS, "MADE BY", C_GRAY);
+    cv_text(16, 62, &FONT_B, "HAZE ANDERSON", C_WHITE);
+    cv_text(16, 89, &FONT_XS, "DEVELOPMENT ASSISTANCE", C_GRAY);
+    cv_text(16, 102, &FONT_B, "OPENAI CODEX", C_WHITE);
+    cv_text(16, 129, &FONT_XS, "PLATFORM", C_GRAY);
+    cv_text(16, 142, &FONT_XS, "FM1-BASE / CHARLES VESTAL", C_WHITE);
+    cv_text(16, 169, &FONT_XS, "LICENSE", C_GRAY);
+    cv_text(16, 182, &FONT_B, "MPL-2.0 / FELUCCA-BSP", C_WHITE);
+    cv_text(16, 204, &FONT_T, "INDEPENDENT PROJECT", C_GRAY);
+    cv_text(16, 216, &FONT_T, "NO MANUFACTURER AFFILIATION", C_GRAY);
+    cv_text(156, 216, &FONT_T, PRODUCT_PACKAGE_ID, C_GRAY);
     cv_blit(0, 0);
 }
 
@@ -516,6 +521,7 @@ void app_init(void)
     phasewalk_running = 0u;
     phasewalk_boot_sampled = 0u;
     fm_main_output_init(&phasewalk_main_output);
+    fm_main_output_set_db(&phasewalk_main_output, 0);
     phasewalk_apply_preset();
 }
 

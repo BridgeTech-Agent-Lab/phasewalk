@@ -48,10 +48,10 @@ expect play_led_red 0
 tap GLO
 wait 30
 expect page 2
-expect main_db -24
-turn K1 2
+expect main_db 0
+turn K1 -2
 wait 30
-expect main_db -22
+expect main_db -2
 tap HOME
 wait 30
 expect page 0
@@ -64,7 +64,7 @@ reboot
 wait 30
 expect dev_ui 1
 expect dev_page 1
-expect main_db -24
+expect main_db 0
 turn K2 -20
 wait 30
 expect beat_hz_tenths 0
@@ -76,9 +76,9 @@ expect beat_hz_tenths 100
 tap SEL
 wait 30
 expect dev_page 2
-turn K3 2
+turn K3 -2
 wait 30
-expect main_db -22
+expect main_db -2
 tap HOME
 wait 30
 expect dev_ui 0

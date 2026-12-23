@@ -16,7 +16,8 @@ checker, and MAIN output trim. The shared framework tests run in native CI
 before the product is overlaid into the pinned `fm1-base` build.
 
 Phasewalk applies MAIN attenuation after its two oscillator lanes and before
-writing the stereo `lr` buffer; it preserves the −24 dB safe boot default.
+writing the stereo `lr` buffer. Its product default is 0 dB; users should
+start with the FM-1 physical volume low.
 
 Development and candidate builds inherit Foundation's screen-mirror contract:
 the generated `fm1.toml` must contain `mirror = true`, and the product must
