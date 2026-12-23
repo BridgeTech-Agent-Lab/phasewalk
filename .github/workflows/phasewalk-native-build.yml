@@ -348,5 +348,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: phasewalk-native-build-${{ github.run_number }}-candidate
-            path: fm1-base/handoff/phasewalk-native-build-${{ github.run_number }}-candidate
+          path: fm1-base/handoff/phasewalk-native-build-${{ github.run_number }}-candidate
           if-no-files-found: error
