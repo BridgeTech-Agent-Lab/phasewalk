@@ -151,7 +151,10 @@ jobs:
               version = os.environ["GITHUB_REF_NAME"].split("-v", 1)[-1]
               parts = version.split("-", 1)[0].split(".")
               values = (parts + ["0", "0"])[:3]
-              print(prefix + "".join(f"{int(value):02d}" for value in values))
+              major, minor, patch = (int(value) for value in values)
+              if major > 9 or minor > 9 or patch > 99:
+                  raise SystemExit("release version does not fit compact FM-1 identity encoding")
+              print(prefix + f"{major}{minor}{patch:02d}")
           else:
               print(prefix + "00")
           PY

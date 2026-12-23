@@ -20,6 +20,10 @@ before its first release or Firmware Hub submission.
 
 - The package has a unique `FM-1_` identity, the update loader, and the exact
   expected package name.
+- The version-derived identity uses the compact product convention: the
+  product prefix followed by one digit each for major and minor, then a
+  two-digit patch (`FM-1_<prefix><major><minor><patch:02d>`). The native
+  package, web installer, and release preflight must calculate the same value.
 - The identity prefix is checked in the Hub's live identity form before the
   first release. Record the accepted prefix and version-derived identity; do
   not assume that an apparently unused numeric range is available.
