@@ -144,14 +144,46 @@ static void phasewalk_refresh_audio_parameters(void)
         (phasewalk_level_percent * 32767 + 50) / 100;
 }
 
+static void phasewalk_draw_splash(void)
+{
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_text(84, 108, &FONT_B, "PHASEWALK", C_HI);
+    cv_text(102, 138, &FONT_XS, "FM-1", C_GRAY);
+    cv_blit(0, 0);
+}
+
 static void phasewalk_draw_dev(void)
 {
+    char value[16];
+
     cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
     cv_rect(8, 8, 224, 224, C_DIM);
     cv_rect(10, 10, 220, 220, C_BLACK);
     cv_text(18, 24, &FONT_B, "PHASEWALK DEV", C_HI);
     cv_text(188, 24, &FONT_XS,
             phasewalk_dev_page_number() == 1u ? "1/2" : "2/2", C_GRAY);
+    if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_DEV_1) {
+        cv_text(18, 52, &FONT_XS, "CARRIER", C_GRAY);
+        phasewalk_int_text(phasewalk_display_hz(phasewalk_carrier_tenths), value);
+        cv_text(18, 70, &FONT_B, value, C_HI);
+        cv_text(62, 70, &FONT_XS, "HZ", C_WHITE);
+        cv_text(118, 52, &FONT_XS, "BEAT", C_GRAY);
+        phasewalk_int_text(phasewalk_display_hz(phasewalk_beat_tenths), value);
+        cv_text(118, 70, &FONT_B, value, C_HI);
+        cv_text(148, 70, &FONT_XS, "HZ", C_WHITE);
+        cv_text(18, 116, &FONT_XS, "K1 CARRIER", C_GRAY);
+        cv_text(118, 116, &FONT_XS, "K2 BEAT", C_GRAY);
+    } else {
+        cv_text(18, 52, &FONT_XS, "PHASE", C_GRAY);
+        phasewalk_int_text(phasewalk_phase, value);
+        cv_text(18, 70, &FONT_B, value, C_HI);
+        cv_text(118, 52, &FONT_XS, "LEVEL", C_GRAY);
+        phasewalk_int_text(phasewalk_level_percent, value);
+        cv_text(118, 70, &FONT_B, value, C_HI);
+        cv_text(154, 70, &FONT_XS, "%", C_WHITE);
+        cv_text(18, 116, &FONT_XS, "K1 PHASE", C_GRAY);
+        cv_text(118, 116, &FONT_XS, "K2 LEVEL", C_GRAY);
+    }
     cv_text(18, 204, &FONT_XS, "SEL NEXT DEV PAGE", C_GRAY);
     cv_text(18, 222, &FONT_XS, "HOME EXIT", C_WHITE);
     cv_blit(0, 0);
@@ -348,21 +380,22 @@ static void phasewalk_handle_encoders(void)
         if (!delta)
             continue;
         if (phasewalk_is_dev_page(phasewalk_pages_state.active_id)) {
-            if (role == EN_K1) {
-                phasewalk_carrier_tenths = phasewalk_clamp(
-                    phasewalk_carrier_tenths + delta * 10,
-                    PHASEWALK_CARRIER_MIN_TENTHS,
-                    PHASEWALK_CARRIER_MAX_TENTHS);
-            } else if (role == EN_K2) {
-                phasewalk_beat_tenths = phasewalk_clamp(
-                    phasewalk_beat_tenths + delta * 10,
-                    PHASEWALK_BEAT_MIN_TENTHS,
-                    PHASEWALK_BEAT_MAX_TENTHS);
-            } else if (role == EN_K3) {
+            if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_DEV_1) {
+                if (role == EN_K1)
+                    phasewalk_carrier_tenths = phasewalk_clamp(
+                        phasewalk_carrier_tenths + delta * 10,
+                        PHASEWALK_CARRIER_MIN_TENTHS,
+                        PHASEWALK_CARRIER_MAX_TENTHS);
+                else if (role == EN_K2)
+                    phasewalk_beat_tenths = phasewalk_clamp(
+                        phasewalk_beat_tenths + delta * 10,
+                        PHASEWALK_BEAT_MIN_TENTHS,
+                        PHASEWALK_BEAT_MAX_TENTHS);
+            } else if (role == EN_K1) {
                 phasewalk_phase = phasewalk_clamp(
                     phasewalk_phase + delta, PHASEWALK_PHASE_MIN,
                     PHASEWALK_PHASE_MAX);
-            } else if (role == EN_K4) {
+            } else if (role == EN_K2) {
                 phasewalk_level_percent = phasewalk_clamp(
                     phasewalk_level_percent + delta,
                     PHASEWALK_LEVEL_MIN_PERCENT,
@@ -374,14 +407,38 @@ static void phasewalk_handle_encoders(void)
                 int32_t next = (int32_t)phasewalk_main_output.db + delta;
                 fm_main_output_set_db(&phasewalk_main_output, next);
             }
-        } else if (phasewalk_pages_state.active_id == FM_PAGE_NONE &&
-                   role == EN_PRESET) {
-            int32_t next = (int32_t)phasewalk_preset + delta;
-            while (next < 0)
-                next += PHASEWALK_PRESET_COUNT;
-            while (next >= PHASEWALK_PRESET_COUNT)
-                next -= PHASEWALK_PRESET_COUNT;
-            phasewalk_preset = (uint8_t)next;
+        } else if (phasewalk_pages_state.active_id == FM_PAGE_NONE) {
+            if (role == EN_K1) {
+                phasewalk_carrier_tenths = phasewalk_clamp(
+                    phasewalk_carrier_tenths + delta * 10,
+                    PHASEWALK_CARRIER_MIN_TENTHS,
+                    PHASEWALK_CARRIER_MAX_TENTHS);
+                phasewalk_refresh_audio_parameters();
+            } else if (role == EN_K2) {
+                phasewalk_beat_tenths = phasewalk_clamp(
+                    phasewalk_beat_tenths + delta * 10,
+                    PHASEWALK_BEAT_MIN_TENTHS,
+                    PHASEWALK_BEAT_MAX_TENTHS);
+                phasewalk_refresh_audio_parameters();
+            } else if (role == EN_K3) {
+                phasewalk_phase = phasewalk_clamp(
+                    phasewalk_phase + delta, PHASEWALK_PHASE_MIN,
+                    PHASEWALK_PHASE_MAX);
+                phasewalk_refresh_audio_parameters();
+            } else if (role == EN_K4) {
+                phasewalk_level_percent = phasewalk_clamp(
+                    phasewalk_level_percent + delta,
+                    PHASEWALK_LEVEL_MIN_PERCENT,
+                    PHASEWALK_LEVEL_MAX_PERCENT);
+                phasewalk_refresh_audio_parameters();
+            } else if (role == EN_PRESET) {
+                int32_t next = (int32_t)phasewalk_preset + delta;
+                while (next < 0)
+                    next += PHASEWALK_PRESET_COUNT;
+                while (next >= PHASEWALK_PRESET_COUNT)
+                    next -= PHASEWALK_PRESET_COUNT;
+                phasewalk_preset = (uint8_t)next;
+            }
         }
     }
 }
@@ -463,6 +520,7 @@ void app_redraw(void)
 void app_splash(void)
 {
 #ifndef PLAT_HOST
+    phasewalk_draw_splash();
     fm1_delay_ms(3200u);
 #endif
 }
