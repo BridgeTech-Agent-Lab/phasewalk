@@ -39,6 +39,20 @@ enum {
     PHASEWALK_LEVEL_DEFAULT_PERCENT = 66
 };
 
+typedef struct {
+    const char *name;
+    int32_t carrier_tenths;
+    int32_t beat_tenths;
+    int32_t level_percent;
+} PhasewalkPreset;
+
+static const PhasewalkPreset phasewalk_presets[] = {
+    {"RELAX", 2200, 60, 50},
+    {"MEDITATE", 2200, 30, 50},
+    {"ENERGIZE", 4000, 180, 66},
+    {"DEEP JOURNEY", 1800, 80, 50},
+};
+
 static const FmPageDescriptor phasewalk_pages[] = {
     {PHASEWALK_PAGE_DEV_1, PHASEWALK_PAGE_FAMILY_DEV, B_SEL, B_HOME,
      FM_PAGE_SHORT, 0u},
@@ -132,6 +146,15 @@ static int32_t phasewalk_display_hz(int32_t tenths)
     return (tenths + 5) / 10;
 }
 
+static int32_t phasewalk_center_text_x(const char *text)
+{
+    uint32_t length = 0u;
+
+    while (text && text[length])
+        ++length;
+    return 120 - (int32_t)(length * 3u);
+}
+
 static void phasewalk_tenths_text(int32_t tenths, char *text)
 {
     uint32_t length;
@@ -154,6 +177,16 @@ static void phasewalk_refresh_audio_parameters(void)
     phasewalk_right_increment = fm_binaural_phase_increment(right_tenths);
     phasewalk_level_q15 =
         (phasewalk_level_percent * 32767 + 50) / 100;
+}
+
+static void phasewalk_apply_preset(void)
+{
+    const PhasewalkPreset *preset = &phasewalk_presets[phasewalk_preset];
+
+    phasewalk_carrier_tenths = preset->carrier_tenths;
+    phasewalk_beat_tenths = preset->beat_tenths;
+    phasewalk_level_percent = preset->level_percent;
+    phasewalk_refresh_audio_parameters();
 }
 
 static void phasewalk_draw_splash(void)
@@ -280,7 +313,9 @@ static void phasewalk_draw_xy(void)
         left_phase = next_left_phase;
         right_phase = next_right_phase;
     }
-    cv_text(102, 226, &FONT_XS, "PRESET", C_WHITE);
+    cv_text(phasewalk_center_text_x(phasewalk_presets[phasewalk_preset].name),
+            226, &FONT_XS, phasewalk_presets[phasewalk_preset].name,
+            C_WHITE);
     cv_blit(0, 0);
 }
 
@@ -459,6 +494,7 @@ static void phasewalk_handle_encoders(void)
                 while (next >= PHASEWALK_PRESET_COUNT)
                     next -= PHASEWALK_PRESET_COUNT;
                 phasewalk_preset = (uint8_t)next;
+                phasewalk_apply_preset();
             }
         }
     }
@@ -480,7 +516,7 @@ void app_init(void)
     phasewalk_running = 0u;
     phasewalk_boot_sampled = 0u;
     fm_main_output_init(&phasewalk_main_output);
-    phasewalk_refresh_audio_parameters();
+    phasewalk_apply_preset();
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)

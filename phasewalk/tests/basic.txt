@@ -12,6 +12,27 @@ expect preset 0
 turn PRESET 1
 wait 30
 expect preset 1
+expect carrier_hz 220
+expect beat_hz_tenths 30
+expect level_percent 50
+turn PRESET 1
+wait 30
+expect preset 2
+expect carrier_hz 400
+expect beat_hz_tenths 180
+expect level_percent 66
+turn PRESET 1
+wait 30
+expect preset 3
+expect carrier_hz 180
+expect beat_hz_tenths 80
+expect level_percent 50
+turn PRESET 1
+wait 30
+expect preset 0
+expect carrier_hz 220
+expect beat_hz_tenths 60
+expect level_percent 50
 tap PLAY
 wait 30
 expect running 1

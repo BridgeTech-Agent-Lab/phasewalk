@@ -8,8 +8,8 @@ sound-design work.
 
 Phasewalk now has its first audio slice: two independent fixed-point sine
 oscillators derived from a shared carrier and beat setting. The public preset
-names and final visualizer remain under development; detailed controls are
-currently available through DEV mode.
+names are Relax, Meditate, Energize, and Deep Journey. Detailed controls remain
+available through DEV mode for small variations around each preset.
 
 ## Important listening boundary
 
@@ -37,7 +37,7 @@ platform revision recorded in `THIRD_PARTY_NOTICES.md`.
 
 The next milestones are:
 
-1. Add preset definitions and repeatable host tests.
+1. Audition and refine the four initial preset definitions.
 2. Validate stereo output with headphones and USB recording.
 3. Refine the XY visualizer from hardware evidence.
 4. Prepare a release only after hardware and audio validation.
