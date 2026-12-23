@@ -5,6 +5,7 @@
 #include "plat.h"
 
 #define APP_NAME "PHASEWALK"
+#define APP_SPLASH
 #define APP_CANVAS_PX (240u * 240u)
 #define APP_BLOCK 256u
 #define APP_HOST_EXPECT
