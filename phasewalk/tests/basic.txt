@@ -18,6 +18,17 @@ expect main_db -22
 tap HOME
 wait 30
 expect page 0
+tap ENV
+wait 30
+expect page 3
+expect scope_page 1
+tap ENV
+wait 30
+expect page 4
+expect xy_page 1
+tap HOME
+wait 30
+expect page 0
 tap EDIT
 wait 30
 expect page 1

@@ -39,7 +39,7 @@ The next milestones are:
 
 1. Add preset definitions and repeatable host tests.
 2. Validate stereo output with headphones and USB recording.
-3. Add the scope and XY visualizer.
+3. Refine the SCOPE and XY visualizer from hardware evidence.
 4. Prepare a release only after hardware and audio validation.
 
 ## Licensing and attribution

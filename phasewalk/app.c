@@ -20,6 +20,9 @@ enum {
     PHASEWALK_PAGE_FAMILY_DEV = 1u,
     PHASEWALK_PAGE_GLO = 2u,
     PHASEWALK_PAGE_FAMILY_GLO = 2u,
+    PHASEWALK_PAGE_SCOPE = 3u,
+    PHASEWALK_PAGE_XY = 4u,
+    PHASEWALK_PAGE_FAMILY_VISUALIZER = 3u,
     PHASEWALK_PRESET_COUNT = 4u,
     PHASEWALK_PLAY_HOLD_FRAMES = 90u,
     PHASEWALK_CARRIER_MIN_TENTHS = 800,
@@ -39,6 +42,10 @@ static const FmPageDescriptor phasewalk_pages[] = {
     {PHASEWALK_PAGE_DEV, PHASEWALK_PAGE_FAMILY_DEV, B_EDIT, B_HOME,
      FM_PAGE_SHORT, 0u},
     {PHASEWALK_PAGE_GLO, PHASEWALK_PAGE_FAMILY_GLO, B_GLO, B_HOME,
+     FM_PAGE_SHORT, 0u},
+    {PHASEWALK_PAGE_SCOPE, PHASEWALK_PAGE_FAMILY_VISUALIZER, B_ENV, B_HOME,
+     FM_PAGE_SHORT, 0u},
+    {PHASEWALK_PAGE_XY, PHASEWALK_PAGE_FAMILY_VISUALIZER, B_ENV, B_HOME,
      FM_PAGE_SHORT, 0u}
 };
 
@@ -219,6 +226,82 @@ static void phasewalk_draw_glo(void)
     cv_blit(0, 0);
 }
 
+static int32_t phasewalk_trace_y(int32_t sample)
+{
+    return 132 - (sample * 72) / 32768;
+}
+
+static void phasewalk_draw_scope(void)
+{
+    uint32_t left_phase = phasewalk_left_phase;
+    uint32_t right_phase = phasewalk_right_phase;
+    int32_t left_previous = fm_binaural_sine(left_phase);
+    int32_t right_previous = fm_binaural_sine(right_phase);
+
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_text(12, 20, &FONT_B, "SCOPE", C_HI);
+    cv_text(188, 20, &FONT_XS, "1/2", C_GRAY);
+    cv_text(12, 40, &FONT_XS, "L", C_HI);
+    cv_text(24, 40, &FONT_XS, "R", C_AMB);
+    cv_text(54, 40, &FONT_XS, "CARRIER / BEAT", C_GRAY);
+    cv_rect(8, 50, 224, 164, C_DIM);
+    cv_line(8, 132, 231, 132, C_DIM);
+    cv_line(120, 50, 120, 213, C_DIM);
+    for (int32_t x = 20; x < 232; x += 20)
+        cv_line(x, 129, x, 135, C_DIM);
+    for (int32_t x = 9; x < 232; ++x) {
+        uint32_t next_left_phase = left_phase + phasewalk_left_increment;
+        uint32_t next_right_phase = right_phase + phasewalk_right_increment;
+        int32_t left_sample = fm_binaural_sine(next_left_phase);
+        int32_t right_sample = fm_binaural_sine(next_right_phase);
+
+        cv_line(x - 1, phasewalk_trace_y(left_previous), x,
+                phasewalk_trace_y(left_sample), C_HI);
+        cv_line(x - 1, phasewalk_trace_y(right_previous), x,
+                phasewalk_trace_y(right_sample), C_AMB);
+        left_phase = next_left_phase;
+        right_phase = next_right_phase;
+        left_previous = left_sample;
+        right_previous = right_sample;
+    }
+    cv_text(12, 226, &FONT_XS, "LEFT / RIGHT SINE TRACES", C_WHITE);
+    cv_blit(0, 0);
+}
+
+static void phasewalk_draw_xy(void)
+{
+    uint32_t left_phase = phasewalk_left_phase;
+    uint32_t right_phase = phasewalk_right_phase;
+    int32_t left_previous = fm_binaural_sine(left_phase);
+    int32_t right_previous = fm_binaural_sine(right_phase);
+    int32_t previous_x = 120 + (left_previous * 96) / 32768;
+    int32_t previous_y = 132 - (right_previous * 96) / 32768;
+
+    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
+    cv_text(12, 20, &FONT_B, "XY", C_HI);
+    cv_text(188, 20, &FONT_XS, "2/2", C_GRAY);
+    cv_text(12, 40, &FONT_XS, "LEFT X / RIGHT Y", C_GRAY);
+    cv_rect(24, 50, 192, 164, C_DIM);
+    cv_line(24, 132, 215, 132, C_DIM);
+    cv_line(120, 50, 120, 213, C_DIM);
+    for (uint32_t index = 0u; index < 240u; ++index) {
+        uint32_t next_left_phase = left_phase + phasewalk_left_increment;
+        uint32_t next_right_phase = right_phase + phasewalk_right_increment;
+        int32_t left_sample = fm_binaural_sine(next_left_phase);
+        int32_t right_sample = fm_binaural_sine(next_right_phase);
+        int32_t next_x = 120 + (left_sample * 96) / 32768;
+        int32_t next_y = 132 - (right_sample * 96) / 32768;
+
+        cv_line(previous_x, previous_y, next_x, next_y, C_HI);
+        previous_x = next_x;
+        previous_y = next_y;
+        left_phase = next_left_phase;
+        right_phase = next_right_phase;
+    }
+    cv_text(12, 226, &FONT_XS, "LISSAJOUS / PHASE RELATIONSHIP", C_WHITE);
+    cv_blit(0, 0);
+}
+
 static void phasewalk_draw(void)
 {
     uint32_t signature = 2166136261u;
@@ -239,12 +322,21 @@ static void phasewalk_draw(void)
                                                     FM_MAIN_OUTPUT_DB_MIN));
     signature = fm_display_signature_mix(signature,
                                          phasewalk_main_output.gain_q12);
+    if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_SCOPE
+        || phasewalk_pages_state.active_id == PHASEWALK_PAGE_XY) {
+        signature = fm_display_signature_mix(signature, phasewalk_left_phase);
+        signature = fm_display_signature_mix(signature, phasewalk_right_phase);
+    }
     if (!fm_display_should_redraw(&phasewalk_display, signature))
         return;
     if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_DEV)
         phasewalk_draw_dev();
     else if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_GLO)
         phasewalk_draw_glo();
+    else if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_SCOPE)
+        phasewalk_draw_scope();
+    else if (phasewalk_pages_state.active_id == PHASEWALK_PAGE_XY)
+        phasewalk_draw_xy();
     else
         phasewalk_draw_public();
 }
@@ -275,6 +367,13 @@ static void phasewalk_handle_buttons(void)
     if (events.long_press & (1u << B_PLAY))
         app_panic();
     if (phasewalk_pages_state.active_id != FM_PAGE_NONE) {
+        if ((phasewalk_pages_state.active_id == PHASEWALK_PAGE_SCOPE
+             || phasewalk_pages_state.active_id == PHASEWALK_PAGE_XY)
+            && (events.short_press | events.long_press) & (1u << B_ENV)) {
+            fm_page_controller_select(&phasewalk_pages_state, phasewalk_pages,
+                                      page_count, B_ENV);
+            return;
+        }
         (void)fm_page_controller_exit_if_pressed(
             &phasewalk_pages_state, phasewalk_pages, page_count,
             events.short_press);
@@ -286,6 +385,9 @@ static void phasewalk_handle_buttons(void)
     else if ((events.short_press | events.long_press) & (1u << B_GLO))
         fm_page_controller_select(&phasewalk_pages_state, phasewalk_pages,
                                   page_count, B_GLO);
+    else if ((events.short_press | events.long_press) & (1u << B_ENV))
+        fm_page_controller_select(&phasewalk_pages_state, phasewalk_pages,
+                                  page_count, B_ENV);
 }
 
 static void phasewalk_handle_encoders(void)
@@ -486,6 +588,10 @@ int app_expect(const char *what, int *got)
         *got = phasewalk_main_output.db;
     else if (same_text(what, "main_gain_q12"))
         *got = phasewalk_main_output.gain_q12;
+    else if (same_text(what, "scope_page"))
+        *got = phasewalk_pages_state.active_id == PHASEWALK_PAGE_SCOPE;
+    else if (same_text(what, "xy_page"))
+        *got = phasewalk_pages_state.active_id == PHASEWALK_PAGE_XY;
     else if (same_text(what, "led_buttons"))
         *got = (int)phasewalk_leds.bright_buttons;
     else
