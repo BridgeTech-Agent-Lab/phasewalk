@@ -233,6 +233,23 @@ jobs:
           path.write_text(text)
           PY
 
+      - name: Enable compact FM-1 release identities in pinned builder
+        working-directory: fm1-base
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("tools/build.py")
+          text = path.read_text()
+          old = 'PRODUCT = prefix + "%02d%02d%02d" % (int(m[1]), int(m[2]), int(m[3] or 0))'
+          new = 'PRODUCT = prefix + f"{int(m[1])}{int(m[2])}{int(m[3] or 0):02d}"'
+          if text.count(old) != 1:
+              raise SystemExit("unexpected fm1-base release identity implementation")
+          path.write_text(text.replace(old, new))
+          PY
+
       - name: Build native package
         working-directory: fm1-base
         run: |
