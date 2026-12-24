@@ -32,6 +32,8 @@ product scope, not permission to delete them.
 ## Product-owned extensions
 
 The product-owned extensions are the fixed-point binaural oscillator, preset
-definitions, DEV calibration controls, and the XY visualizer. The oscillator,
-DEV controls, and initial XY feature screen are present; preset behavior and
-visualizer refinement remain future work.
+definitions, DEV calibration controls, the XY visualizer, and the raster
+splash artwork. The oscillator, DEV controls, presets, XY feature screen,
+stereo output path, hardware evidence path, and splash are present. Remaining
+product work is limited to listening-based preset refinement, optional XY
+visual polish, and the next patch release after the current splash correction.

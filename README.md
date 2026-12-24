@@ -36,12 +36,17 @@ platform revision recorded in `THIRD_PARTY_NOTICES.md`.
 
 ## Project status
 
-The next milestones are:
+The first public release and initial hardware/audio validation are complete.
+The current `main` branch contains a post-release splash-art correction, so
+the next patch release should be prepared only after its native build, flash,
+and hardware check pass.
+
+The remaining product milestones are:
 
 1. Audition and refine the four initial preset definitions.
-2. Validate stereo output with headphones and USB recording.
-3. Refine the XY visualizer from hardware evidence.
-4. Prepare a release only after hardware and audio validation.
+2. Decide whether the XY visualizer needs further visual polish after more
+   listening sessions.
+3. Prepare the next patch release from the corrected splash artwork.
 
 ## Licensing and attribution
 
