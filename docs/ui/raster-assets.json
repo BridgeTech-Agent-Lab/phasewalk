@@ -3,7 +3,7 @@
   "assets": [
     {
       "name": "phasewalk-splash",
-      "source": "docs/ui/phasewalk/phase-walker-splash.png",
+      "source": "docs/ui/phasewalk/phasewalk-splash.png",
       "output": "phasewalk/ui/phasewalk_splash_assets.h",
       "symbol": "phasewalk_splash",
       "width": 240,
