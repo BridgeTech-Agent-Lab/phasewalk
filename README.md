@@ -41,6 +41,10 @@ The current `main` branch contains a post-release splash-art correction, so
 the next patch release should be prepared only after its native build, flash,
 and hardware check pass.
 
+Phasewalk's release package and browser installer were validated successfully.
+It has not been submitted to the Firmware Hub; distribution is currently
+through GitHub and the project web installer.
+
 The remaining product milestones are:
 
 1. Audition and refine the four initial preset definitions.
