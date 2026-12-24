@@ -17,6 +17,7 @@
 #include "framework/output.h"
 #include "framework/page.h"
 #include "framework/touch.h"
+#include "ui/phasewalk_splash_assets.h"
 
 enum {
     PHASEWALK_PAGE_DEV_1 = 1u,
@@ -167,6 +168,79 @@ static void phasewalk_tenths_text(int32_t tenths, char *text)
     text[length] = 0;
 }
 
+static void phasewalk_draw_splash_row(const uint8_t *row, uint32_t y)
+{
+    uint32_t x = 0u;
+
+    while (x < phasewalk_splash_width) {
+        uint32_t color_index =
+            (row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu;
+        uint32_t start = x++;
+        while (x < phasewalk_splash_width
+               && (((row[x >> 1] >> ((x & 1u) * 4u)) & 0x0Fu)
+                   == color_index))
+            ++x;
+        cv_rect((int32_t)start, (int32_t)y, (int32_t)(x - start), 1,
+                phasewalk_splash_colors[color_index]);
+    }
+}
+
+static void phasewalk_draw_splash_raster(void)
+{
+    static uint8_t window[4096];
+    static uint8_t row[120];
+    uint32_t input = 0u;
+    uint32_t output = 0u;
+    uint32_t window_position = 0u;
+    uint32_t row_bytes = 0u;
+    uint8_t control = 0u;
+    uint8_t control_bits = 0u;
+
+    cv_begin(phasewalk_splash_width, phasewalk_splash_height,
+             phasewalk_splash_colors[0]);
+    while (output < phasewalk_splash_width * phasewalk_splash_height
+           && input < phasewalk_splash_data_size) {
+        if (!control_bits) {
+            control = phasewalk_splash_data[input++];
+            control_bits = 8u;
+        }
+        if (control & 1u) {
+            uint8_t value = phasewalk_splash_data[input++];
+            window[window_position] = value;
+            row[row_bytes++] = value;
+            window_position = (window_position + 1u) & 4095u;
+            ++output;
+            if (row_bytes == 120u) {
+                phasewalk_draw_splash_row(row, (output / 120u) - 1u);
+                row_bytes = 0u;
+            }
+        } else {
+            uint32_t offset = ((uint32_t)phasewalk_splash_data[input] << 4)
+                | ((uint32_t)phasewalk_splash_data[input + 1u] >> 4);
+            uint32_t length =
+                (phasewalk_splash_data[input + 1u] & 0x0Fu) + 3u;
+            input += 2u;
+            for (uint32_t i = 0u;
+                 i < length
+                 && output < phasewalk_splash_width * phasewalk_splash_height;
+                 ++i) {
+                uint8_t value = window[(window_position - offset) & 4095u];
+                window[window_position] = value;
+                row[row_bytes++] = value;
+                window_position = (window_position + 1u) & 4095u;
+                ++output;
+                if (row_bytes == 120u) {
+                    phasewalk_draw_splash_row(row, (output / 120u) - 1u);
+                    row_bytes = 0u;
+                }
+            }
+        }
+        control >>= 1;
+        --control_bits;
+    }
+    cv_blit(0, 0);
+}
+
 static void phasewalk_refresh_audio_parameters(void)
 {
     int32_t half_beat = phasewalk_beat_tenths / 2;
@@ -191,10 +265,7 @@ static void phasewalk_apply_preset(void)
 
 static void phasewalk_draw_splash(void)
 {
-    cv_begin(FM_DISPLAY_WIDTH, FM_DISPLAY_HEIGHT, C_BLACK);
-    cv_text(84, 108, &FONT_B, "PHASEWALK", C_HI);
-    cv_text(102, 138, &FONT_XS, "FM-1", C_GRAY);
-    cv_blit(0, 0);
+    phasewalk_draw_splash_raster();
 }
 
 static void phasewalk_draw_dev(void)

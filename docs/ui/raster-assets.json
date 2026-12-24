@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "name": "phasewalk-splash",
+      "source": "docs/ui/phasewalk/phase-walker-splash.png",
+      "output": "phasewalk/ui/phasewalk_splash_assets.h",
+      "symbol": "phasewalk_splash",
+      "width": 240,
+      "height": 240,
+      "budget_bytes": 16384,
+      "palette": [
+        [120, 107, 55],
+        [121, 111, 55],
+        [123, 112, 56],
+        [126, 112, 59],
+        [127, 115, 59],
+        [131, 120, 61],
+        [141, 119, 71],
+        [145, 127, 71],
+        [159, 139, 79],
+        [170, 156, 83],
+        [191, 153, 105],
+        [199, 165, 110],
+        [198, 197, 93],
+        [215, 231, 106],
+        [227, 195, 130],
+        [220, 249, 110]
+      ]
+    }
+  ]
+}

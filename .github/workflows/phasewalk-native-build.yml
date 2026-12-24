@@ -187,6 +187,8 @@ jobs:
           mkdir -p "fm1-base/${PRODUCT_DIR}/framework"
           cp project/framework/*.h "fm1-base/${PRODUCT_DIR}/framework/"
           cp project/framework/*.c "fm1-base/${PRODUCT_DIR}/framework/"
+          mkdir -p "fm1-base/${PRODUCT_DIR}/ui"
+          cp project/${PRODUCT_DIR}/ui/*.h "fm1-base/${PRODUCT_DIR}/ui/"
           cp "$RUNNER_TEMP/product_build_id.h" \
             "fm1-base/${PRODUCT_DIR}/build_id.h"
           cp "$RUNNER_TEMP/product_version.h" \
